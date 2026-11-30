@@ -1,0 +1,20 @@
+{
+    "training_records": 1508,
+    "testing_records": 378,
+    "best_model": "Ridge Regression",
+    "target": "next_cycle_recharge_inr",
+    "comparison": [
+        {
+            "model": "Ridge Regression",
+            "MAE": 20.152,
+            "RMSE": 24.5889,
+            "R2": 0.9931
+        },
+        {
+            "model": "Lasso Regression",
+            "MAE": 20.1564,
+            "RMSE": 24.6374,
+            "R2": 0.993
+        }
+    ]
+}

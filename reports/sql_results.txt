@@ -1,0 +1,36 @@
+
+Subscriber count by city
+     city  subscriber_count
+   Mumbai               524
+    Delhi               436
+  Chennai               391
+Bengaluru               386
+Hyderabad               262
+     Pune               245
+  Kolkata               156
+
+
+Churn count by plan
+plan_id  total_subscribers  churned_subscribers
+    P01                304                   80
+    P02                521                  134
+    P03                573                  131
+    P04                420                   86
+    P05                354                   57
+    P06                228                   26
+
+
+Recharge count by status
+ status  recharge_count
+ Failed            1422
+Pending             121
+Success           11442
+
+
+Support tickets by category
+true_category  ticket_count
+      billing            53
+  plan_change            37
+       signal            35
+ cancellation            25
+

@@ -1,0 +1,10 @@
+{
+    "total_questions": 16,
+    "correct_questions": 16,
+    "incorrect_questions": 0,
+    "overall_accuracy": 1.0,
+    "answerable_questions": 12,
+    "answerable_accuracy": 1.0,
+    "unsupported_questions": 4,
+    "unsupported_rejection_accuracy": 1.0
+}

@@ -1,0 +1,25 @@
+{
+    "algorithm": "K-Means",
+    "number_of_clusters": 4,
+    "number_of_subscribers": 2400,
+    "features_used": [
+        "tenure_months",
+        "monthly_price_inr",
+        "hours_watched_per_week",
+        "hd_hours_per_week",
+        "sports_hours_per_week",
+        "support_calls_90d",
+        "total_recharges",
+        "failed_recharges",
+        "recharge_success_rate",
+        "days_since_last_recharge"
+    ],
+    "cluster_sizes": {
+        "0": 1004,
+        "1": 207,
+        "2": 733,
+        "3": 456
+    },
+    "profile_file": "outputs\\cluster_profiles.csv",
+    "segment_file": "data\\processed\\subscriber_segments.csv"
+}

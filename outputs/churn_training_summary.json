@@ -1,0 +1,10 @@
+{
+    "best_model": "Logistic Regression",
+    "best_roc_auc": 0.863073317710077,
+    "training_rows": 1920,
+    "testing_rows": 480,
+    "target_distribution": {
+        "0": 1886,
+        "1": 514
+    }
+}

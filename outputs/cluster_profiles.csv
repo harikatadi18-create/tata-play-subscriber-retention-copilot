@@ -1,0 +1,5 @@
+customer_segment,tenure_months,monthly_price_inr,hours_watched_per_week,hd_hours_per_week,sports_hours_per_week,support_calls_90d,total_recharges,failed_recharges,recharge_success_rate,days_since_last_recharge,churned,subscriber_count,churn_rate_percent
+0,18.65,383.86,11.63,8.05,5.17,1.06,5.63,0.29,0.95,16.63,0.15,1004,15.24
+1,1.15,490.79,12.92,9.08,5.68,2.13,1.15,0.21,0.57,16.55,0.47,207,47.34
+2,33.51,749.48,30.85,21.66,13.97,1.56,6.0,0.54,0.91,16.8,0.08,733,8.05
+3,22.76,437.27,15.57,10.75,7.02,3.19,5.9,1.79,0.7,18.27,0.45,456,44.74
