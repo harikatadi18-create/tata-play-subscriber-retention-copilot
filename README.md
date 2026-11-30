@@ -2,6 +2,8 @@
 
 An AI-powered subscriber analytics and support application that combines machine learning, customer segmentation, revenue-risk analysis, automated ticket processing, and policy-based customer support.
 
+**GitHub Repository:** [tata-play-subscriber-retention-copilot](https://github.com/harikatadi18-create/tata-play-subscriber-retention-copilot)
+
 ## 1. Project Overview
 
 The Tata Play Subscriber Retention & Support Copilot is designed to help understand subscriber churn, identify customers who may leave, estimate revenue at risk, and assist support teams with customer queries and retention recommendations.
@@ -25,7 +27,7 @@ The project uses synthetic subscriber data and policy documents generated for th
 
 | Technology | Purpose |
 |---|---|
-| Python | Core development |
+| Python 3.12 | Core development |
 | Pandas, NumPy | Data processing |
 | Scikit-learn | Machine learning |
 | SQLAlchemy | Database operations |
@@ -146,7 +148,7 @@ The Flask application provides five main pages:
 ## 8. Project Structure
 
 ```text
-tata-play-capstone/
+tata-play-subscriber-retention-copilot/
 │
 ├── data/
 │   ├── raw/
@@ -154,14 +156,12 @@ tata-play-capstone/
 │   └── policies/
 │
 ├── models/
-│
 ├── notebooks/
-│
 ├── outputs/
-│
 ├── reports/
 │
 ├── src/
+│   ├── __init__.py
 │   ├── data_cleaning.py
 │   ├── feature_engineering.py
 │   ├── database.py
@@ -169,6 +169,7 @@ tata-play-capstone/
 │   ├── clustering.py
 │   ├── revenue_analysis.py
 │   ├── revenue_regression.py
+│   ├── support_copilot.py
 │   ├── schemas.py
 │   ├── llm_client.py
 │   ├── ticket_processor.py
@@ -178,11 +179,13 @@ tata-play-capstone/
 │
 ├── static/
 ├── templates/
+│
 ├── app.py
 ├── generate_data.py
 ├── mock_llm.py
 ├── requirements.txt
-└── README.md
+├── README.md
+└── .gitignore
 ```
 
 ## 9. Installation and Setup
@@ -196,8 +199,9 @@ tata-play-capstone/
 ### Step 1 — Clone the repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/YOUR_REPOSITORY.git
-cd YOUR_REPOSITORY
+git clone https://github.com/harikatadi18-create/tata-play-subscriber-retention-copilot.git
+
+cd tata-play-subscriber-retention-copilot
 ```
 
 ### Step 2 — Create a virtual environment
@@ -220,7 +224,7 @@ python -m pip install -r requirements.txt
 
 ## 10. Run the Complete Project
 
-Execute the following commands in order:
+Run the following commands from the project root directory in the given order:
 
 ```bash
 python generate_data.py
@@ -287,4 +291,4 @@ Policy answers are evaluated against the provided policy evaluation dataset. Uns
 
 Developed as part of the Tata Play Subscriber Retention & Support Copilot capstone project.
 
-**Repository:** To be added after GitHub publication.
+**Repository:** https://github.com/harikatadi18-create/tata-play-subscriber-retention-copilot
