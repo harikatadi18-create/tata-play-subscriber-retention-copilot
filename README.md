@@ -422,13 +422,15 @@ The selected pipeline was saved and reloaded. Predictions from the reloaded mode
 
 The preprocessing pipeline and threshold-selection process did not use test rows. The test set was reserved for final evaluation.
 
-### Part C â€” Customer Segmentation and Revenue Analysis
+### Part C — Customer Segmentation and Revenue Analysis
 
-- Applied K-means clustering to identify four subscriber segments.
-- Generated customer segment profiles.
-- Applied Ridge and Lasso regression.
-- Calculated expected monthly revenue at risk.
-- Classified subscribers into Low, Medium and High risk categories.
+- Applied K-Means clustering to all 2,400 cleaned subscribers and identified four interpretable customer segments.
+- Evaluated clustering for K=2 through K=8 using inertia and silhouette scores.
+- Analysed segment profiles, churn rates, and usage-feature correlations.
+- Built Linear Regression, Ridge, and Lasso pipelines to predict next-cycle recharge.
+- Tuned Ridge and Lasso using five-fold cross-validation.
+- Analysed Lasso feature selection and coefficient stability.
+- Generated a top-15 revenue-at-risk retention priority list using Part B churn probabilities.
 
 ### Part D â€” Support Copilot and Retention
 
@@ -453,13 +455,18 @@ threshold of 0.30.
 
 ### Revenue Prediction
 
-| Metric | Ridge | Lasso |
-|---|---:|---:|
-| MAE | 20.1520 | 20.1564 |
-| RMSE | 24.5889 | 24.6374 |
-| RÂ² | 0.9931 | 0.9930 |
+| Metric | Linear Regression | Ridge | Lasso |
+|---|---:|---:|---:|
+| Test R² | 0.9930 | 0.9930 | 0.9930 |
+| MAE | 20.1567 | 20.1564 | 20.1135 |
+| RMSE | 24.7015 | 24.7010 | 24.6488 |
 
-Ridge Regression was selected based on RMSE.
+| Model | Best alpha | Mean CV R² |
+|---|---:|---:|
+| Ridge | 0.01 | 0.9941 |
+| Lasso | 0.10 | 0.9941 |
+
+Lasso achieved the lowest test MAE and RMSE among the three models.
 
 These results are based on synthetic data and should not be interpreted as guaranteed real-world performance.
 
@@ -475,12 +482,16 @@ These results are based on synthetic data and should not be interpreted as guara
 
 ## 6. Revenue Risk Analysis
 
+Part C generated a retrospective top-15 retention priority list using Part B churn probabilities and predicted next-cycle recharge.
+
 | Metric | Result |
 |---|---:|
-| Total Subscribers | 2,400 |
-| Monthly Revenue | â‚¹12,35,750 |
-| Expected Monthly Revenue at Risk | â‚¹4,41,043.82 |
-| High-Risk Subscribers | 646 |
+| Subscribers in priority list | 15 |
+| Top-15 calculated revenue at risk | INR 8,716.53 |
+| Actual churners in top 15 | 12 |
+| Required minimum actual churners | 9 |
+
+The priority list is illustrative and uses held-out test subscribers whose actual churn outcomes are already known. It should not be interpreted as a forward-looking retention evaluation.
 
 ## 7. Web Application Features
 
@@ -632,3 +643,146 @@ Policy answers are evaluated against the provided policy evaluation dataset. Uns
 Developed as part of the Tata Play Subscriber Retention & Support Copilot capstone project.
 
 **Repository:** https://github.com/harikatadi18-create/tata-play-subscriber-retention-copilot
+
+---
+
+## 15. Part C — Subscriber Segmentation and Revenue Analysis
+
+Part C combines unsupervised learning, spend prediction, multicollinearity analysis, and retention prioritisation.
+
+### 15.1 K-Means Subscriber Segmentation
+
+The analysis uses all 2,400 cleaned subscribers and exactly three clustering features:
+
+- `tenure_months`
+- `hours_watched_per_week`
+- `monthly_recharge_inr`
+
+Features are standardised using `StandardScaler`. K-Means is evaluated for K=2 through K=8 with `n_init=10` and `random_state=42`.
+
+The selected value is **K=4**, considering the elbow, silhouette results, and business interpretability.
+
+K=2 produces the highest silhouette score (0.4199), but four clusters provide more actionable customer profiles. Inertia decreases as the number of clusters increases because additional clusters can fit the data more closely; therefore, the lowest inertia alone is not a sufficient selection criterion.
+
+| K | Inertia | Silhouette |
+|---:|---:|---:|
+| 2 | 3728.22 | 0.4199 |
+| 3 | 2812.96 | 0.3464 |
+| 4 | 2193.93 | 0.3400 |
+| 5 | 1781.09 | 0.3434 |
+| 6 | 1502.48 | 0.3440 |
+| 7 | 1292.83 | 0.3638 |
+| 8 | 1191.42 | 0.3355 |
+
+### 15.2 Segment Profiles and Business Actions
+
+| Segment | Subscribers | Mean tenure | Mean weekly hours | Mean recharge (INR) | Churn rate |
+|---|---:|---:|---:|---:|---:|
+| Value Regulars | 593 | 23.58 | 7.08 | 301.33 | 22.43% |
+| Loyal Engaged | 543 | 34.16 | 22.24 | 559.73 | 13.44% |
+| Premium | 480 | 34.20 | 33.64 | 942.32 | 10.62% |
+| At-Risk Newcomers | 784 | 6.32 | 14.85 | 513.51 | 32.78% |
+
+Business interpretation:
+
+- **Value Regulars:** Consider affordable bundles and relevant add-ons.
+- **Loyal Engaged:** Encourage continued engagement through loyalty and renewal benefits.
+- **Premium:** Prioritise premium service and relevant upgrades.
+- **At-Risk Newcomers:** Focus on onboarding, early support, and understanding dissatisfaction.
+
+Churn labels are used only to describe the resulting clusters, not as clustering features.
+
+A hypothetical subscriber with 4 months of tenure, 15 weekly viewing hours, and a monthly recharge of INR 520 is assigned to At-Risk Newcomers. Its nearest-centroid distance is approximately 0.1529, and the manual assignment agrees with `KMeans.predict()`.
+
+### 15.3 Correlation and Multicollinearity
+
+The following pairs have absolute Pearson correlation greater than 0.90:
+
+| Feature pair | Correlation |
+|---|---:|
+| Weekly hours and HD hours | 0.9788 |
+| Weekly hours and sports hours | 0.9469 |
+| Weekly hours and channels watched | 0.9378 |
+| HD hours and sports hours | 0.9267 |
+| HD hours and channels watched | 0.9208 |
+
+The sports-hours and channels-watched correlation is approximately 0.8914, below the 0.90 threshold.
+
+These strong relationships indicate multicollinearity: several usage variables contain overlapping information. This can make individual regression coefficients unstable even when overall prediction performance remains strong.
+
+### 15.4 Next-Cycle Recharge Prediction
+
+The target is `next_cycle_recharge_inr`. Training is restricted to subscribers with `churned = 0`.
+
+The seven input features are:
+
+- `monthly_recharge_inr`
+- `tenure_months`
+- `hours_watched_per_week`
+- `hd_hours_per_week`
+- `sports_hours_per_week`
+- `channels_watched`
+- `support_calls_90d`
+
+An 80/20 train-test split with `random_state=42` produces 1,508 training rows and 378 test rows.
+
+All models use a `StandardScaler` followed by the regression estimator. Ridge and Lasso alpha values are selected using five-fold `GridSearchCV` with R-squared scoring.
+
+| Model | Test R² | MAE | RMSE |
+|---|---:|---:|---:|
+| Linear Regression | 0.993 | 20.1567 | 24.7015 |
+| Ridge | 0.993 | 20.1564 | 24.7010 |
+| Lasso | 0.993 | 20.1135 | 24.6488 |
+
+- Best Ridge alpha: **0.01**; mean CV R²: **0.9941**.
+- Best Lasso alpha: **0.1**; mean CV R²: **0.9941**.
+
+Lasso assigns zero coefficients to `tenure_months`, `hours_watched_per_week`, and `channels_watched`. This is consistent with its ability to remove redundant predictors when features are strongly correlated.
+
+### 15.5 Coefficient Stability
+
+Five different 80% samples of the training data are used to compare the standardised coefficient for `hours_watched_per_week`.
+
+| Model | Population standard deviation |
+|---|---:|
+| Linear Regression | 1.9451 |
+| Ridge (alpha=30) | 0.8955 |
+
+Ridge produces a smaller coefficient variation in this experiment. This illustrates how regularisation can improve coefficient stability when predictors are correlated. Individual coefficients should still be interpreted cautiously.
+
+### 15.6 Revenue-at-Risk Prioritisation
+
+The best Ridge model predicts next-cycle recharge for all 480 Part B test subscribers, including churners.
+
+Revenue at risk is calculated as:
+
+`churn_probability × predicted_next_recharge_inr`
+
+The 15 subscribers with the highest calculated revenue at risk are saved in `outputs/retention_priority.csv`.
+
+- Top-15 calculated revenue at risk: **INR 8,716.53**.
+- Actual churners in the top 15: **12**.
+- Required minimum actual churners: **9**.
+
+**Evaluation limitation:** The priority list uses Part B test subscribers whose actual churn outcomes are already known in the dataset. It is an illustrative retrospective prioritisation exercise, not an independent forward-looking evaluation of retention performance.
+
+### 15.7 Part C Output Files
+
+| Output | Purpose |
+|---|---|
+| `outputs/kmeans_evaluation.csv` | K=2–8 evaluation metrics |
+| `outputs/segments.csv` | Subscriber-to-segment assignments |
+| `outputs/segment_profiles.csv` | Segment-level statistics |
+| `outputs/usage_correlations.csv` | Feature pairs above the correlation threshold |
+| `outputs/usage_correlation_matrix.csv` | Full usage correlation matrix |
+| `outputs/spend_model_comparison.csv` | Regression test metrics |
+| `outputs/best_ridge_spend_model.joblib` | Saved best Ridge pipeline |
+| `outputs/lasso_coefficients.csv` | Lasso feature coefficients |
+| `outputs/coefficient_stability.csv` | Coefficient stability results |
+| `outputs/retention_priority.csv` | Top-15 retention priority list |
+
+Run the complete Part C workflow from the project root:
+
+```bash
+python -m src.part_c
+```
