@@ -262,7 +262,7 @@ def clean_recharges(valid_subscribers):
     print(f"Clean recharge rows: {len(df)}")
     print(f"Saved: {output_path}")
 
-    return df
+    return df, invalid_amount_count
 
 
 def copy_plans():
@@ -284,7 +284,7 @@ def main():
     audit_raw_data()
 
     subscribers = clean_subscribers()
-    recharges = clean_recharges(subscribers)
+    recharges, invalid_amounts_rebuilt = clean_recharges(subscribers)
     plans = copy_plans()
 
     summary = {
@@ -298,7 +298,7 @@ def main():
             recharges.isna().sum().sum()
         ),
         "missing_values_imputed": 0,
-        "invalid_recharge_amounts_rebuilt": 364
+        "invalid_recharge_amounts_rebuilt": invalid_amounts_rebuilt
     }
 
     save_json(summary, REPORT_DIR / "cleaning_summary.json")

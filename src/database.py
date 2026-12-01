@@ -145,7 +145,22 @@ def verify_results(connection, results):
         )
     )
 
-    checks["Q1_pandas_groupby_crosscheck"] = len(grouped) == 6
+        # Compare every Pandas aggregation against the SQL Q1 result.
+    sql_q1 = q1.set_index("plan_name").sort_index()
+    pandas_q1 = grouped.sort_index()
+
+    checks["Q1_pandas_groupby_crosscheck"] = (
+        set(sql_q1.index) == set(pandas_q1.index)
+        and all(
+            int(sql_q1.loc[plan, "total_revenue"])
+            == int(pandas_q1.loc[plan, "total_revenue"])
+            and round(float(sql_q1.loc[plan, "average_recharge"]), 2)
+            == round(float(pandas_q1.loc[plan, "average_recharge"]), 2)
+            and int(sql_q1.loc[plan, "unique_subscribers"])
+            == int(pandas_q1.loc[plan, "unique_subscribers"])
+            for plan in sql_q1.index
+        )
+    )
 
     # Q2: Never successfully recharged
     q2 = results["Q2"]
