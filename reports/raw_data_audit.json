@@ -1,0 +1,150 @@
+{
+    "subscribers": {
+        "shape": [
+            2415,
+            17
+        ],
+        "columns": {
+            "subscriber_id": {
+                "dtype": "str",
+                "missing_count": 0,
+                "missing_percentage": 0.0
+            },
+            "city": {
+                "dtype": "str",
+                "missing_count": 0,
+                "missing_percentage": 0.0
+            },
+            "plan_id": {
+                "dtype": "str",
+                "missing_count": 0,
+                "missing_percentage": 0.0
+            },
+            "tenure_months": {
+                "dtype": "int64",
+                "missing_count": 0,
+                "missing_percentage": 0.0
+            },
+            "age": {
+                "dtype": "float64",
+                "missing_count": 99,
+                "missing_percentage": 4.1
+            },
+            "payment_mode": {
+                "dtype": "str",
+                "missing_count": 116,
+                "missing_percentage": 4.8
+            },
+            "auto_renew": {
+                "dtype": "str",
+                "missing_count": 0,
+                "missing_percentage": 0.0
+            },
+            "add_on_count": {
+                "dtype": "int64",
+                "missing_count": 0,
+                "missing_percentage": 0.0
+            },
+            "monthly_recharge_inr": {
+                "dtype": "int64",
+                "missing_count": 0,
+                "missing_percentage": 0.0
+            },
+            "hours_watched_per_week": {
+                "dtype": "float64",
+                "missing_count": 0,
+                "missing_percentage": 0.0
+            },
+            "hd_hours_per_week": {
+                "dtype": "float64",
+                "missing_count": 0,
+                "missing_percentage": 0.0
+            },
+            "sports_hours_per_week": {
+                "dtype": "float64",
+                "missing_count": 0,
+                "missing_percentage": 0.0
+            },
+            "channels_watched": {
+                "dtype": "int64",
+                "missing_count": 0,
+                "missing_percentage": 0.0
+            },
+            "support_calls_90d": {
+                "dtype": "int64",
+                "missing_count": 0,
+                "missing_percentage": 0.0
+            },
+            "closure_request_logged": {
+                "dtype": "str",
+                "missing_count": 0,
+                "missing_percentage": 0.0
+            },
+            "next_cycle_recharge_inr": {
+                "dtype": "float64",
+                "missing_count": 516,
+                "missing_percentage": 21.37
+            },
+            "churned": {
+                "dtype": "int64",
+                "missing_count": 0,
+                "missing_percentage": 0.0
+            }
+        }
+    },
+    "recharges": {
+        "shape": [
+            13055,
+            6
+        ],
+        "columns": {
+            "recharge_id": {
+                "dtype": "str",
+                "missing_count": 0,
+                "missing_percentage": 0.0
+            },
+            "subscriber_id": {
+                "dtype": "str",
+                "missing_count": 0,
+                "missing_percentage": 0.0
+            },
+            "recharge_date": {
+                "dtype": "str",
+                "missing_count": 0,
+                "missing_percentage": 0.0
+            },
+            "amount_inr": {
+                "dtype": "str",
+                "missing_count": 0,
+                "missing_percentage": 0.0
+            },
+            "status": {
+                "dtype": "str",
+                "missing_count": 0,
+                "missing_percentage": 0.0
+            },
+            "channel": {
+                "dtype": "str",
+                "missing_count": 0,
+                "missing_percentage": 0.0
+            }
+        }
+    },
+    "reference_checks": {
+        "subscriber_rows": 2415,
+        "subscriber_exact_duplicates": 15,
+        "distinct_subscriber_ids": 2400,
+        "blank_age": 99,
+        "age_outside_10_100": 6,
+        "blank_payment_mode": 116,
+        "distinct_raw_cities": 22,
+        "distinct_raw_auto_renew": 6,
+        "blank_next_cycle_recharge": 516,
+        "recharge_rows": 13055,
+        "recharge_exact_duplicates": 60,
+        "distinct_recharge_ids": 12995,
+        "amounts_not_plain_numbers": 366,
+        "distinct_raw_statuses": 6,
+        "orphan_recharge_rows": 10
+    }
+}

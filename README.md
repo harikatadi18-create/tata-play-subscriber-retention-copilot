@@ -43,16 +43,158 @@ The project uses synthetic subscriber data and policy documents generated for th
 
 ## 4. Project Modules
 
-### Part A — Data Foundation, Cleaning and SQL
 
-- Generated and inspected subscriber datasets.
-- Removed duplicate subscriber records.
-- Standardized inconsistent city, payment and status values.
-- Cleaned recharge amounts and dates.
-- Removed duplicate and orphan recharge records.
-- Created subscriber-level features.
-- Stored cleaned datasets in SQLite.
-- Executed SQL analytical queries.
+### Part A — Data Foundation: Audit, Clean, Store and Query
+
+#### 1. Raw Data Audit
+
+The raw datasets were audited before cleaning.
+
+| Audit Metric | Subscribers | Recharges |
+|---|---:|---:|
+| Original rows | 2,415 | 13,055 |
+| Exact duplicate rows | 15 | 60 |
+| Distinct IDs | 2,400 subscriber IDs | 12,995 recharge IDs |
+| Missing age | 99 | — |
+| Age outside 10–100 | 6 | — |
+| Missing payment mode | 116 | — |
+| Distinct raw city spellings | 22 | — |
+| Distinct raw auto-renew spellings | 6 | — |
+| Missing next-cycle recharge | 516 | — |
+| Amounts not in plain numeric format | — | 366 |
+| Distinct raw status spellings | — | 6 |
+| Orphan recharge records | — | 10 |
+
+The complete column-level audit, including data types, missing counts and missing percentages, is saved in `reports/raw_data_audit.json`.
+
+#### 2. Subscriber Cleaning
+
+Cleaning rules applied:
+
+- Removed 15 exact duplicate rows, retaining 2,400 subscribers.
+- Standardized city names into seven canonical cities:
+  - Bangalore → Bengaluru
+  - Bombay → Mumbai
+  - Madras → Chennai
+  - Calcutta → Kolkata
+  - New Delhi → Delhi
+  - Hyd → Hyderabad
+- Standardized auto-renew values into `Yes` and `No`.
+- Converted ages outside the 10–100 range into missing values.
+- Retained missing age and payment-mode values without filling them.
+- Converted the churn target into integer format.
+
+Final subscriber checks:
+
+| Metric | Result |
+|---|---:|
+| Clean subscriber rows | 2,400 |
+| Missing ages | 104 |
+| Missing payment modes | 114 |
+| Churned subscribers | 514 |
+| Churn percentage | 21.42% |
+
+Final city distribution:
+
+| City | Subscribers |
+|---|---:|
+| Mumbai | 524 |
+| Delhi | 436 |
+| Chennai | 391 |
+| Bengaluru | 386 |
+| Hyderabad | 262 |
+| Pune | 245 |
+| Kolkata | 156 |
+
+Auto-renew distribution:
+
+| Auto Renew | Subscribers |
+|---|---:|
+| No | 1,355 |
+| Yes | 1,045 |
+
+#### 3. Recharge Cleaning
+
+Cleaning rules applied:
+
+- Removed 60 exact duplicate rows.
+- Removed 10 recharge records referring to unknown subscriber IDs.
+- Converted recharge amounts into numeric values.
+- Rebuilt 364 invalid recharge amounts using the corresponding subscriber's `monthly_recharge_inr`.
+- Standardized recharge status values to lowercase.
+- Parsed recharge dates into date values.
+
+Final recharge checks:
+
+| Metric | Result |
+|---|---:|
+| Clean recharge rows | 12,985 |
+| Rebuilt invalid amounts | 364 |
+| Successful recharges | 11,442 |
+| Failed recharges | 1,422 |
+| Pending recharges | 121 |
+| Missing recharge values | 0 |
+| Total successful recharge amount | ₹64,57,573 |
+
+No missing subscriber age or payment-mode values were imputed during Part A. Missing-value handling for machine-learning features belongs in the training pipeline to avoid data leakage.
+
+#### 4. Clean Dataset Storage
+
+The cleaned datasets are saved at:
+
+- `data/clean/subscribers.csv`
+- `data/clean/recharges.csv`
+- `data/clean/plans.csv`
+
+The plans dataset was copied unchanged.
+
+The three clean tables were loaded into SQLite using pandas `DataFrame.to_sql()`.
+
+Database location: `data/tataplay.db`
+
+#### 5. SQL Analytical Queries
+
+Four SQL queries were implemented in `sql/queries.sql` and executed using Python.
+
+**Q1 — Revenue by Plan**
+
+| Plan | Revenue (₹) | Average Recharge (₹) | Unique Subscribers |
+|---|---:|---:|---:|
+| Premium | 1,471,199 | 860.35 | 339 |
+| Standard | 1,323,622 | 492.60 | 559 |
+| Standard HD | 1,283,471 | 645.61 | 407 |
+| Premium Plus | 1,262,398 | 1,075.30 | 228 |
+| Basic | 782,554 | 326.61 | 493 |
+| Basic Lite | 334,329 | 224.83 | 298 |
+
+Only successful recharge records were included.
+
+**Q2 — Subscribers Who Never Successfully Recharged**
+
+- Total subscribers: 76
+- Subscribers with zero tenure: 68
+
+A LEFT JOIN preserves subscribers even when they have no matching successful recharge. An INNER JOIN would exclude those subscribers because they have no matching recharge record.
+
+**Q3 — Ranking Subscribers Within Each City**
+
+The query uses `RANK()`, `DENSE_RANK()` and `ROW_NUMBER()`.
+
+`RANK()` assigns the same rank to tied values and leaves gaps after ties. `DENSE_RANK()` assigns the same rank to ties without leaving gaps. `ROW_NUMBER()` assigns a unique sequential number to every row.
+
+`ROW_NUMBER()` is appropriate when exactly one top subscriber per city is required. The subscriber ID is used as a secondary ordering field to resolve ties consistently.
+
+**Q4 — Running Recharge Total**
+
+The successful recharge records for subscriber `TP00010` were ordered by recharge date and recharge ID.
+
+- Number of successful recharge records: 5
+- Final cumulative recharge amount: ₹2,490
+
+SQL outputs and reference checks are saved in:
+
+- `reports/sql_results.txt`
+- `reports/sql_checks.json`
 
 ### Part B — Churn Prediction
 
@@ -152,31 +294,24 @@ tata-play-subscriber-retention-copilot/
 │
 ├── data/
 │   ├── raw/
+│   ├── clean/
 │   ├── processed/
-│   └── policies/
+│   ├── policies/
+│   └── tataplay.db
+│
+├── sql/
+│   └── queries.sql
+│
+├── reports/
+│   ├── raw_data_audit.json
+│   ├── cleaning_summary.json
+│   ├── sql_results.txt
+│   └── sql_checks.json
 │
 ├── models/
 ├── notebooks/
 ├── outputs/
-├── reports/
-│
 ├── src/
-│   ├── __init__.py
-│   ├── data_cleaning.py
-│   ├── feature_engineering.py
-│   ├── database.py
-│   ├── train_churn.py
-│   ├── clustering.py
-│   ├── revenue_analysis.py
-│   ├── revenue_regression.py
-│   ├── support_copilot.py
-│   ├── schemas.py
-│   ├── llm_client.py
-│   ├── ticket_processor.py
-│   ├── rag_engine.py
-│   ├── policy_evaluation.py
-│   └── retention_brief.py
-│
 ├── static/
 ├── templates/
 │

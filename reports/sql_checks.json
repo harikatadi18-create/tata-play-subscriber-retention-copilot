@@ -1,0 +1,11 @@
+{
+    "Q1_revenue_by_plan": true,
+    "Q1_pandas_groupby_crosscheck": true,
+    "Q2_total_never_recharged": true,
+    "Q2_zero_tenure_count": true,
+    "Q3_rank_first_counts": true,
+    "Q3_exactly_one_row_number_first_per_city": true,
+    "Q3_kolkata_top_four": true,
+    "Q4_row_count": true,
+    "Q4_final_running_total": true
+}

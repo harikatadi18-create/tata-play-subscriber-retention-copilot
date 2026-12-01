@@ -1,0 +1,9 @@
+{
+    "clean_subscribers": 2400,
+    "clean_recharges": 12985,
+    "clean_plans": 6,
+    "missing_subscriber_values": 732,
+    "missing_recharge_values": 0,
+    "missing_values_imputed": 0,
+    "invalid_recharge_amounts_rebuilt": 364
+}
