@@ -1,10 +1,41 @@
 {
-    "best_model": "Logistic Regression",
-    "best_roc_auc": 0.863073317710077,
-    "training_rows": 1920,
-    "testing_rows": 480,
-    "target_distribution": {
-        "0": 1886,
-        "1": 514
+  "split_sizes": {
+    "train": 1440,
+    "validation": 480,
+    "test": 480
+  },
+  "selected_model": "Random Forest",
+  "selected_threshold": 0.3,
+  "validation_costs_inr": {
+    "Logistic Regression": 56400,
+    "Random Forest": 53100
+  },
+  "test_results": {
+    "Logistic Regression": {
+      "TN": 275,
+      "FP": 102,
+      "FN": 17,
+      "TP": 86,
+      "accuracy": 0.7520833333333333,
+      "precision": 0.4574468085106383,
+      "recall": 0.8349514563106796,
+      "f1": 0.5910652920962199,
+      "cost_inr": 51000
+    },
+    "Random Forest": {
+      "TN": 310,
+      "FP": 67,
+      "FN": 29,
+      "TP": 74,
+      "accuracy": 0.8,
+      "precision": 0.524822695035461,
+      "recall": 0.7184466019417476,
+      "f1": 0.6065573770491803,
+      "cost_inr": 54900
     }
+  },
+  "no_action_test_cost_inr": 123600,
+  "offer_everyone_test_cost_inr": 113100,
+  "test_score_rows": 480,
+  "model_path": "C:\\Users\\harika\\Documents\\tata-play-capstone\\outputs\\churn_model.joblib"
 }

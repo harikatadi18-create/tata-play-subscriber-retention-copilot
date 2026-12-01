@@ -1,4 +1,4 @@
-# Tata Play Subscriber Retention & Support Copilot
+﻿# Tata Play Subscriber Retention & Support Copilot
 
 An AI-powered subscriber analytics and support application that combines machine learning, customer segmentation, revenue-risk analysis, automated ticket processing, and policy-based customer support.
 
@@ -44,7 +44,7 @@ The project uses synthetic subscriber data and policy documents generated for th
 ## 4. Project Modules
 
 
-### Part A — Data Foundation: Audit, Clean, Store and Query
+### Part A â€” Data Foundation: Audit, Clean, Store and Query
 
 #### 1. Raw Data Audit
 
@@ -55,15 +55,15 @@ The raw datasets were audited before cleaning.
 | Original rows | 2,415 | 13,055 |
 | Exact duplicate rows | 15 | 60 |
 | Distinct IDs | 2,400 subscriber IDs | 12,995 recharge IDs |
-| Missing age | 99 | — |
-| Age outside 10–100 | 6 | — |
-| Missing payment mode | 116 | — |
-| Distinct raw city spellings | 22 | — |
-| Distinct raw auto-renew spellings | 6 | — |
-| Missing next-cycle recharge | 516 | — |
-| Amounts not in plain numeric format | — | 366 |
-| Distinct raw status spellings | — | 6 |
-| Orphan recharge records | — | 10 |
+| Missing age | 99 | â€” |
+| Age outside 10â€“100 | 6 | â€” |
+| Missing payment mode | 116 | â€” |
+| Distinct raw city spellings | 22 | â€” |
+| Distinct raw auto-renew spellings | 6 | â€” |
+| Missing next-cycle recharge | 516 | â€” |
+| Amounts not in plain numeric format | â€” | 366 |
+| Distinct raw status spellings | â€” | 6 |
+| Orphan recharge records | â€” | 10 |
 
 The complete column-level audit, including data types, missing counts and missing percentages, is saved in `reports/raw_data_audit.json`.
 
@@ -73,14 +73,14 @@ Cleaning rules applied:
 
 - Removed 15 exact duplicate rows, retaining 2,400 subscribers.
 - Standardized city names into seven canonical cities:
-  - Bangalore → Bengaluru
-  - Bombay → Mumbai
-  - Madras → Chennai
-  - Calcutta → Kolkata
-  - New Delhi → Delhi
-  - Hyd → Hyderabad
+  - Bangalore â†’ Bengaluru
+  - Bombay â†’ Mumbai
+  - Madras â†’ Chennai
+  - Calcutta â†’ Kolkata
+  - New Delhi â†’ Delhi
+  - Hyd â†’ Hyderabad
 - Standardized auto-renew values into `Yes` and `No`.
-- Converted ages outside the 10–100 range into missing values.
+- Converted ages outside the 10â€“100 range into missing values.
 - Retained missing age and payment-mode values without filling them.
 - Converted the churn target into integer format.
 
@@ -134,7 +134,7 @@ Final recharge checks:
 | Failed recharges | 1,422 |
 | Pending recharges | 121 |
 | Missing recharge values | 0 |
-| Total successful recharge amount | ₹64,57,573 |
+| Total successful recharge amount | â‚¹64,57,573 |
 
 No missing subscriber age or payment-mode values were imputed during Part A. Missing-value handling for machine-learning features belongs in the training pipeline to avoid data leakage.
 
@@ -156,9 +156,9 @@ Database location: `data/tataplay.db`
 
 Four SQL queries were implemented in `sql/queries.sql` and executed using Python.
 
-**Q1 — Revenue by Plan**
+**Q1 â€” Revenue by Plan**
 
-| Plan | Revenue (₹) | Average Recharge (₹) | Unique Subscribers |
+| Plan | Revenue (â‚¹) | Average Recharge (â‚¹) | Unique Subscribers |
 |---|---:|---:|---:|
 | Premium | 1,471,199 | 860.35 | 339 |
 | Standard | 1,323,622 | 492.60 | 559 |
@@ -169,14 +169,14 @@ Four SQL queries were implemented in `sql/queries.sql` and executed using Python
 
 Only successful recharge records were included.
 
-**Q2 — Subscribers Who Never Successfully Recharged**
+**Q2 â€” Subscribers Who Never Successfully Recharged**
 
 - Total subscribers: 76
 - Subscribers with zero tenure: 68
 
 A LEFT JOIN preserves subscribers even when they have no matching successful recharge. An INNER JOIN would exclude those subscribers because they have no matching recharge record.
 
-**Q3 — Ranking Subscribers Within Each City**
+**Q3 â€” Ranking Subscribers Within Each City**
 
 The query uses `RANK()`, `DENSE_RANK()` and `ROW_NUMBER()`.
 
@@ -184,37 +184,245 @@ The query uses `RANK()`, `DENSE_RANK()` and `ROW_NUMBER()`.
 
 `ROW_NUMBER()` is appropriate when exactly one top subscriber per city is required. The subscriber ID is used as a secondary ordering field to resolve ties consistently.
 
-**Q4 — Running Recharge Total**
+**Q4 â€” Running Recharge Total**
 
 The successful recharge records for subscriber `TP00010` were ordered by recharge date and recharge ID.
 
 - Number of successful recharge records: 5
-- Final cumulative recharge amount: ₹2,490
+- Final cumulative recharge amount: â‚¹2,490
 
 SQL outputs and reference checks are saved in:
 
 - `reports/sql_results.txt`
 - `reports/sql_checks.json`
 
-### Part B — Churn Prediction
 
-Implemented and compared:
+### Part B â€” Churn Prediction (28 Marks)
 
-- Logistic Regression
-- Random Forest Classifier
+#### 1. Business Framing
 
-Model evaluation includes:
+The model supports the subscriber retention team in identifying subscribers who may churn so that appropriate retention offers can be considered.
 
-- Accuracy
-- Precision
-- Recall
-- F1-score
-- ROC-AUC
-- Confusion matrix
+| Question | Answer |
+|---|---|
+| Decision driven | Whether to offer a retention intervention |
+| Actor | Subscriber retention team |
+| Action | Prioritize subscribers for retention outreach |
+| Target column | `churned` |
+| Target type | Binary categorical target (0 = stayed, 1 = churned) |
+| Cost of missing a churner | â‚¹1,200 |
+| Cost of an unnecessary retention offer | â‚¹300 |
 
-**Best model:** Logistic Regression based on ROC-AUC.
+The cleaned dataset contains 2,400 subscribers:
+- Stayed: 1,886 (78.58%)
+- Churned: 514 (21.42%)
 
-### Part C — Customer Segmentation and Revenue Analysis
+#### 2. Feature Engineering
+
+Recharge features were calculated using records from 1 October 2025 through 31 March 2026, inclusive.
+
+| Feature | Description |
+|---|---|
+| `n_success_6m` | Number of successful recharges |
+| `n_failed_6m` | Number of failed recharges |
+| `recency_days` | Days since the last successful recharge, relative to 31 March 2026 |
+
+Subscribers without recharge records receive zero recharge counts. Subscribers without a successful recharge retain a missing `recency_days` value.
+
+The final modelling table contains 2,400 subscribers and 18 columns, including the subscriber ID and target.
+
+#### 3. Train, Validation and Test Split
+
+The data was split using stratification and `random_state=42`.
+
+| Dataset | Rows | Churners |
+|---|---:|---:|
+| Training | 1,440 | 308 |
+| Validation | 480 | 103 |
+| Test | 480 | 103 |
+
+- Training data is used to fit preprocessing and models.
+- Validation data is used for model comparison, hyperparameter selection and threshold selection.
+- Test data is held out for final evaluation after model selection.
+
+#### 4. Leakage Experiment
+
+Two columns were excluded from the final modelling features because they are not valid prediction-time inputs:
+
+- `closure_request_logged`
+- `next_cycle_recharge_inr`
+
+A Random Forest with 100 estimators and `random_state=42` was used to demonstrate their effect.
+
+| Experiment | Accuracy | F1-score |
+|---|---:|---:|
+| With leakage columns | 0.9833 | 0.9612 |
+| Without leakage columns | 0.8229 | 0.5143 |
+
+The leakage columns contain information that would not legitimately be available at the intended prediction time. Their inclusion produces misleadingly high validation performance, so they are excluded from the deployable model.
+
+#### 5. Preprocessing
+
+A single `ColumnTransformer` was used inside the modelling pipelines.
+
+**Numeric features (12):**
+- Median imputation
+- Standard scaling
+
+**Categorical features (4):**
+- Most-frequent imputation
+- One-hot encoding with `handle_unknown="ignore"`
+
+Preprocessing was fitted only on training rows.
+
+| Check | Result |
+|---|---:|
+| Transformed feature columns | 31 |
+| Learned age median | 38.0 |
+| Training tenure scaler mean | 22.6528 |
+| Missing values after transformation | 0 |
+
+The training tenure mean differs from the full-dataset mean because the scaler learns its parameters using training rows only. This prevents information from held-out data influencing preprocessing.
+
+#### 6. Baseline and Model Comparison
+
+The majority-class baseline predicts that every subscriber will stay.
+
+| Model | Training Accuracy | Validation Accuracy | Validation Precision | Validation Recall | Validation F1 |
+|---|---:|---:|---:|---:|---:|
+| Majority baseline | â€” | 0.7854 | 0.0000 | 0.0000 | 0.0000 |
+| Logistic Regression | 0.8333 | 0.8333 | 0.6456 | 0.4951 | 0.5604 |
+| Decision Tree | 1.0000 | 0.7500 | 0.4286 | 0.4951 | 0.4595 |
+| Random Forest | 1.0000 | 0.8229 | 0.6250 | 0.4369 | 0.5143 |
+
+The unrestricted Decision Tree and Random Forest achieve perfect training accuracy but lower validation performance. This gap indicates overfitting: the models learn patterns specific to training data that do not generalize equally well.
+
+#### 7. Decision Tree Depth Sweep
+
+| Maximum Depth | Training Accuracy | Validation F1 |
+|---:|---:|---:|
+| 1 | 0.8146 | 0.4339 |
+| 2 | 0.8319 | 0.4129 |
+| 3 | 0.8389 | 0.4076 |
+| 4 | 0.8438 | 0.4217 |
+| 5 | 0.8625 | 0.5288 |
+| 6 | 0.8826 | 0.5446 |
+| 7 | 0.9076 | 0.4880 |
+| 8 | 0.9243 | 0.4893 |
+| 9 | 0.9438 | 0.4679 |
+| 10 | 0.9569 | 0.4404 |
+
+Depth 6 achieved the highest validation F1 in this experiment. As tree depth increases, training accuracy rises, but validation F1 eventually declines, indicating overfitting.
+
+#### 8. Hyperparameter Tuning
+
+Five-fold stratified cross-validation was used with `shuffle=True` and `random_state=42`. The scoring metric was F1, and only training rows were used.
+
+**Logistic Regression**
+
+Search values for `C`: 0.01, 0.1, 1, 10, 100.
+
+- Best C: 100
+- Mean CV F1: 0.5073
+- Standard deviation: 0.0352
+
+**Random Forest**
+
+Search grid:
+- `n_estimators`: 50, 100, 150
+- `max_depth`: 3, 4, 5, 6, 8
+- `max_features`: 3, 4, 5
+
+This gives 45 parameter combinations and 225 cross-validation fits.
+
+- Best estimators: 100
+- Best maximum depth: 8
+- Best maximum features: 5
+- Mean CV F1: 0.4385
+- Standard deviation: 0.0614
+
+Logistic Regression was more consistent across folds because its CV F1 standard deviation was lower.
+
+#### 9. Cost-Based Threshold Selection
+
+The business cost function is:
+
+`Total Cost = (1,200 Ã— False Negatives) + (300 Ã— False Positives)`
+
+Thresholds from 0.10 through 0.90, in increments of 0.05, were evaluated on validation data.
+
+| Model | Selected Threshold | Validation Cost |
+|---|---:|---:|
+| Logistic Regression | 0.20 | â‚¹56,400 |
+| Random Forest | 0.30 | â‚¹53,100 |
+
+Random Forest was selected because it achieved the lower validation cost. The test set was not used to choose the model or threshold.
+
+#### 10. Final Test Evaluation
+
+| Metric | Logistic Regression | Random Forest |
+|---|---:|---:|
+| TN | 275 | 310 |
+| FP | 102 | 67 |
+| FN | 17 | 29 |
+| TP | 86 | 74 |
+| Accuracy | 0.7521 | 0.8000 |
+| Precision | 0.4574 | 0.5248 |
+| Recall | 0.8350 | 0.7184 |
+| F1-score | 0.5911 | 0.6066 |
+| Total cost | â‚¹51,000 | â‚¹54,900 |
+
+The test-set reference costs are:
+
+- No retention action: â‚¹123,600
+- Offer every subscriber: â‚¹113,100
+
+Random Forest remains the selected model because selection was based on validation cost, not test cost. Its test cost is â‚¹54,900, its recall is 0.7184, and its F1-score is 0.6066.
+
+Logistic Regression has a lower test cost in this particular evaluation, but selecting it after seeing test results would violate the held-out evaluation procedure.
+
+#### 11. Model Interpretation
+
+The five highest Random Forest feature importances are:
+
+| Feature | Importance |
+|---|---:|
+| `support_calls_90d` | 0.1961 |
+| `recency_days` | 0.0906 |
+| `tenure_months` | 0.0818 |
+| `n_success_6m` | 0.0786 |
+| `hd_hours_per_week` | 0.0668 |
+
+Selected Logistic Regression coefficients:
+
+| Feature | Coefficient | Interpretation |
+|---|---:|---|
+| `support_calls_90d` | +1.0747 | Higher support-call counts are associated with higher predicted churn odds. |
+| `tenure_months` | -0.5112 | Longer tenure is associated with lower predicted churn odds. |
+| `n_failed_6m` | +0.2111 | More failed recharges are associated with higher predicted churn odds. |
+
+These relationships describe model associations and do not establish causation.
+
+#### 12. Saved Outputs
+
+| File | Purpose |
+|---|---|
+| `data/processed/subscriber_features.csv` | Engineered modelling table |
+| `outputs/churn_model.joblib` | Selected Random Forest pipeline |
+| `outputs/test_scores.csv` | Test subscriber probabilities and predictions |
+| `outputs/churn_training_summary.json` | Split, selection and evaluation summary |
+| `outputs/simple_model_comparison.csv` | Baseline and simple model results |
+| `outputs/decision_tree_depth_sweep.csv` | Tree depth experiment |
+| `outputs/feature_importances.csv` | Random Forest feature importances |
+| `outputs/logistic_regression_coefficients.csv` | Logistic Regression coefficients |
+| `outputs/logistic_regression_validation_thresholds.csv` | Logistic Regression validation cost curve |
+| `outputs/random_forest_validation_thresholds.csv` | Random Forest validation cost curve |
+
+The selected pipeline was saved and reloaded. Predictions from the reloaded model matched the original model's predictions exactly.
+
+The preprocessing pipeline and threshold-selection process did not use test rows. The test set was reserved for final evaluation.
+
+### Part C â€” Customer Segmentation and Revenue Analysis
 
 - Applied K-means clustering to identify four subscriber segments.
 - Generated customer segment profiles.
@@ -222,7 +430,7 @@ Model evaluation includes:
 - Calculated expected monthly revenue at risk.
 - Classified subscribers into Low, Medium and High risk categories.
 
-### Part D — Support Copilot and Retention
+### Part D â€” Support Copilot and Retention
 
 - Implemented ticket classification.
 - Extracted structured ticket information.
@@ -236,15 +444,12 @@ Model evaluation includes:
 
 ### Churn Prediction
 
-| Metric | Logistic Regression | Random Forest |
-|---|---:|---:|
-| Accuracy | 0.7708 | 0.7979 |
-| Precision | 0.4800 | 0.5227 |
-| Recall | 0.8155 | 0.6699 |
-| F1-score | 0.6043 | 0.5872 |
-| ROC-AUC | 0.8631 | 0.8546 |
+The final Part B results, including the validation-based model selection,
+cost-based threshold analysis and held-out test evaluation, are documented
+in the Part B section above.
 
-Logistic Regression was selected as the best model based on ROC-AUC.
+The selected model is the Random Forest pipeline, with a validation-selected
+threshold of 0.30.
 
 ### Revenue Prediction
 
@@ -252,7 +457,7 @@ Logistic Regression was selected as the best model based on ROC-AUC.
 |---|---:|---:|
 | MAE | 20.1520 | 20.1564 |
 | RMSE | 24.5889 | 24.6374 |
-| R² | 0.9931 | 0.9930 |
+| RÂ² | 0.9931 | 0.9930 |
 
 Ridge Regression was selected based on RMSE.
 
@@ -273,54 +478,54 @@ These results are based on synthetic data and should not be interpreted as guara
 | Metric | Result |
 |---|---:|
 | Total Subscribers | 2,400 |
-| Monthly Revenue | ₹12,35,750 |
-| Expected Monthly Revenue at Risk | ₹4,41,043.82 |
+| Monthly Revenue | â‚¹12,35,750 |
+| Expected Monthly Revenue at Risk | â‚¹4,41,043.82 |
 | High-Risk Subscribers | 646 |
 
 ## 7. Web Application Features
 
 The Flask application provides five main pages:
 
-1. **Dashboard** — subscriber metrics, revenue indicators, churn-risk distribution and customer segments.
-2. **Subscribers** — subscriber search and risk-category filtering.
-3. **Support Copilot** — policy-based question answering with source documents.
-4. **Ticket Management** — processed ticket classifications and extracted fields.
-5. **Retention** — subscriber-level retention recommendations and policy sources.
+1. **Dashboard** â€” subscriber metrics, revenue indicators, churn-risk distribution and customer segments.
+2. **Subscribers** â€” subscriber search and risk-category filtering.
+3. **Support Copilot** â€” policy-based question answering with source documents.
+4. **Ticket Management** â€” processed ticket classifications and extracted fields.
+5. **Retention** â€” subscriber-level retention recommendations and policy sources.
 
 ## 8. Project Structure
 
 ```text
 tata-play-subscriber-retention-copilot/
-│
-├── data/
-│   ├── raw/
-│   ├── clean/
-│   ├── processed/
-│   ├── policies/
-│   └── tataplay.db
-│
-├── sql/
-│   └── queries.sql
-│
-├── reports/
-│   ├── raw_data_audit.json
-│   ├── cleaning_summary.json
-│   ├── sql_results.txt
-│   └── sql_checks.json
-│
-├── models/
-├── notebooks/
-├── outputs/
-├── src/
-├── static/
-├── templates/
-│
-├── app.py
-├── generate_data.py
-├── mock_llm.py
-├── requirements.txt
-├── README.md
-└── .gitignore
+â”‚
+â”œâ”€â”€ data/
+â”‚   â”œâ”€â”€ raw/
+â”‚   â”œâ”€â”€ clean/
+â”‚   â”œâ”€â”€ processed/
+â”‚   â”œâ”€â”€ policies/
+â”‚   â””â”€â”€ tataplay.db
+â”‚
+â”œâ”€â”€ sql/
+â”‚   â””â”€â”€ queries.sql
+â”‚
+â”œâ”€â”€ reports/
+â”‚   â”œâ”€â”€ raw_data_audit.json
+â”‚   â”œâ”€â”€ cleaning_summary.json
+â”‚   â”œâ”€â”€ sql_results.txt
+â”‚   â””â”€â”€ sql_checks.json
+â”‚
+â”œâ”€â”€ models/
+â”œâ”€â”€ notebooks/
+â”œâ”€â”€ outputs/
+â”œâ”€â”€ src/
+â”œâ”€â”€ static/
+â”œâ”€â”€ templates/
+â”‚
+â”œâ”€â”€ app.py
+â”œâ”€â”€ generate_data.py
+â”œâ”€â”€ mock_llm.py
+â”œâ”€â”€ requirements.txt
+â”œâ”€â”€ README.md
+â””â”€â”€ .gitignore
 ```
 
 ## 9. Installation and Setup
@@ -331,7 +536,7 @@ tata-play-subscriber-retention-copilot/
 - Git
 - Visual Studio Code (recommended)
 
-### Step 1 — Clone the repository
+### Step 1 â€” Clone the repository
 
 ```bash
 git clone https://github.com/harikatadi18-create/tata-play-subscriber-retention-copilot.git
@@ -339,7 +544,7 @@ git clone https://github.com/harikatadi18-create/tata-play-subscriber-retention-
 cd tata-play-subscriber-retention-copilot
 ```
 
-### Step 2 — Create a virtual environment
+### Step 2 â€” Create a virtual environment
 
 ```bash
 python -m venv .venv
@@ -351,7 +556,7 @@ Activate it on Windows:
 .venv\Scripts\activate
 ```
 
-### Step 3 — Install dependencies
+### Step 3 â€” Install dependencies
 
 ```bash
 python -m pip install -r requirements.txt
@@ -366,7 +571,7 @@ python generate_data.py
 
 python -m src.data_cleaning
 
-python -m src.feature_engineering
+python -m src.build_features
 
 python -m src.database
 
