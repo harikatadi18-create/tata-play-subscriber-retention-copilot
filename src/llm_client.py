@@ -1,121 +1,122 @@
 
-import json
+"""LLM client supporting offline mock and optional live modes."""
+
+import os
 import time
-from pathlib import Path
+import warnings
 
 import mock_llm
 
-ROOT = Path(__file__).resolve().parents[1]
-
 API_URL = mock_llm.URL
-API_HEADERS = {
-    "Authorization": "Bearer offline-capstone-token",
-    "Content-Type": "application/json"
-}
-
-MODEL_NAME = "mock-gpt-capstone"
-
-USAGE = {
-    "total_calls": 0,
-    "successful_calls": 0,
-    "failed_calls": 0,
-    "prompt_tokens": 0,
-    "completion_tokens": 0,
-    "retries": 0
-}
+LIVE_API_URL = "https://openrouter.ai/api/v1/chat/completions"
+MODEL_NAME = "openai/gpt-4o-mini"
+BASE_DELAY = 0.05
+MAX_RETRIES = 3
 
 
-def reset_usage():
-    mock_llm.reset()
-    for key in USAGE:
-        USAGE[key] = 0
+def call_llm(messages, temperature=0.0, max_tokens=300):
+    """Send chat messages and return the assistant's response text.
 
+    Retries HTTP 429 responses up to three times using exponential backoff.
+    Raises RuntimeError for unsuccessful or malformed responses.
+    """
+    mode = os.getenv("LLM_MODE", "mock").lower()
 
-def chat_completion(
-    system_prompt,
-    user_prompt=None,
-    max_tokens=300,
-    retries=3,
-    conversation_messages=None
-):
-    """Send a request with optional conversation history."""
+    api_key = os.getenv("OPENROUTER_API_KEY")
 
-    if conversation_messages is None:
-        conversation_messages = [
-            {"role": "user", "content": user_prompt or ""}
-        ]
+    if mode == "mock" and not api_key:
+        api_key = "offline-capstone-token"
+    elif mode == "live" and not api_key:
+        raise RuntimeError(
+            "OPENROUTER_API_KEY is required when LLM_MODE=live."
+        )
 
-    messages = [
-        {"role": "system", "content": system_prompt}
-    ] + conversation_messages
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+    }
 
-    for attempt in range(retries + 1):
-        USAGE["total_calls"] += 1
+    payload = {
+        "model": MODEL_NAME,
+        "messages": messages,
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+    }
 
+    if mode == "mock":
+        post_request = mock_llm.post
+        url = API_URL
+
+    elif mode == "live":
+        import requests
+
+        post_request = requests.post
+        url = os.getenv("OPENROUTER_API_URL", LIVE_API_URL)
+
+    else:
+        raise ValueError(
+            "Invalid LLM_MODE. Choose 'mock' or 'live'."
+        )
+
+    for retry_number in range(MAX_RETRIES + 1):
         try:
-            response = mock_llm.post(
-                API_URL,
-                headers=API_HEADERS,
-                json={
-                    "model": MODEL_NAME,
-                    "messages": messages,
-                    "temperature": 0.0,
-                    "max_tokens": max_tokens
-                },
-                timeout=30
+            response = post_request(
+                url,
+                headers=headers,
+                json=payload,
+                timeout=60,
             )
 
-            if response.status_code == 429:
-                USAGE["retries"] += 1
+        except Exception as exc:
+            raise RuntimeError(
+                f"LLM request failed: {exc}"
+            ) from exc
 
-                if attempt < retries:
-                    time.sleep(0.1 * (attempt + 1))
-                    continue
+        if response.status_code == 200:
+            try:
+                result = response.json()
+                choice = result["choices"][0]
+                content = choice["message"]["content"]
+                finish_reason = choice.get("finish_reason")
 
-                USAGE["failed_calls"] += 1
-                return None
+                if not isinstance(content, str):
+                    raise ValueError("Response content is not text.")
 
-            if response.status_code != 200:
-                USAGE["failed_calls"] += 1
-                return None
+            except (ValueError, KeyError, IndexError, TypeError) as exc:
+                raise RuntimeError(
+                    f"Invalid LLM response format: {exc}"
+                ) from exc
 
-            body = response.json()
-            content = body["choices"][0]["message"]["content"]
-
-            USAGE["successful_calls"] += 1
-            USAGE["prompt_tokens"] += body["usage"]["prompt_tokens"]
-            USAGE["completion_tokens"] += body["usage"]["completion_tokens"]
+            if finish_reason == "length":
+                warnings.warn(
+                    "LLM response was truncated because max_tokens "
+                    "was reached.",
+                    RuntimeWarning,
+                )
 
             return content
 
-        except (KeyError, TypeError, ValueError):
-            USAGE["failed_calls"] += 1
-            return None
+        if response.status_code == 429:
+            if retry_number < MAX_RETRIES:
+                delay = BASE_DELAY * (2 ** retry_number)
+                time.sleep(delay)
+                continue
 
-    USAGE["failed_calls"] += 1
-    return None
+            raise RuntimeError(
+                "LLM rate limit exceeded after "
+                f"{MAX_RETRIES} retries."
+            )
 
+        try:
+            error_detail = response.json().get("error", {}).get(
+                "message", response.text
+            )
+        except (ValueError, AttributeError):
+            error_detail = response.text
 
-def save_usage():
-    output_dir = ROOT / "outputs"
-    output_dir.mkdir(parents=True, exist_ok=True)
+        raise RuntimeError(
+            f"LLM request failed with HTTP "
+            f"{response.status_code}: {error_detail}"
+        )
 
-    path = output_dir / "llm_usage.json"
-
-    with open(path, "w", encoding="utf-8") as file:
-        json.dump(USAGE, file, indent=4)
-
-    return path
-
-
-if __name__ == "__main__":
-    reset_usage()
-
-    result = chat_completion(
-        "You are a helpful assistant.",
-        "Test the offline mock LLM."
-    )
-
-    print("LLM response:", result)
-    print("Usage:", USAGE)
-    save_usage()
+    raise RuntimeError("LLM request failed unexpectedly.")
