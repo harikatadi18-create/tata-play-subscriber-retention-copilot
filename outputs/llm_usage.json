@@ -1,8 +1,8 @@
 {
-    "total_calls": 2481,
-    "successful_calls": 2206,
+    "total_calls": 382,
+    "successful_calls": 340,
     "failed_calls": 0,
-    "prompt_tokens": 917696,
-    "completion_tokens": 45682,
-    "retries": 275
+    "prompt_tokens": 61348,
+    "completion_tokens": 2512,
+    "retries": 42
 }
