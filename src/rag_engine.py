@@ -1,190 +1,172 @@
+
+"""Embedding-based policy retrieval and grounded policy answering."""
+
 from pathlib import Path
 import re
 
-from sklearn.feature_extraction.text import (
-    TfidfVectorizer,
-    ENGLISH_STOP_WORDS
-)
-from sklearn.metrics.pairwise import cosine_similarity
+import chromadb
+from chromadb.utils import embedding_functions
 
-from src.llm_client import chat_completion
+from src.llm_client import call_llm
 
 
 ROOT = Path(__file__).resolve().parents[1]
 POLICY_DIR = ROOT / "data" / "policies"
-OUTPUT_DIR = ROOT / "outputs"
 
 UNSUPPORTED_ANSWER = (
     "I don't have enough information to answer that."
 )
 
 
-class PolicyRAG:
 
-    def __init__(self):
+def chunk_text(text, size=400, overlap=60):
+    """Split text into fixed-size overlapping character chunks."""
+    if size <= 0 or overlap < 0 or overlap >= size:
+        raise ValueError("Require size > overlap >= 0.")
+
+    chunks = []
+    start = 0
+
+    while start + overlap < len(text):
+        chunk = text[start:start + size]
+
+        if chunk:
+            chunks.append(chunk)
+
+        start += size - overlap
+
+    return chunks
+
+
+class PolicyRAG:
+    """Retrieve policy passages with ChromaDB and answer using grounded context."""
+
+    def __init__(self, chunk_size=400, overlap=60):
+        """Initialize an in-memory cosine-similarity collection."""
+        self.chunk_size = chunk_size
+        self.overlap = overlap
         self.chunks = []
         self.sources = []
-        self.matrix = None
+        self.client = chromadb.Client()
 
-        self.vectorizer = TfidfVectorizer(
-            stop_words="english",
-            ngram_range=(1, 2),
-            sublinear_tf=True
+        self.embedding_function = (
+            embedding_functions.SentenceTransformerEmbeddingFunction(
+                model_name="all-MiniLM-L6-v2"
+            )
+        )
+
+        collection_name = (
+            f"tata_policy_{chunk_size}_{overlap}"
+        )
+
+        try:
+            self.client.delete_collection(collection_name)
+        except Exception:
+            pass
+
+        self.collection = self.client.create_collection(
+            name=collection_name,
+            embedding_function=self.embedding_function,
+            metadata={"hnsw:space": "cosine"},
         )
 
     def load_documents(self):
-
-        print("Loading policy documents...")
-
+        """Load policy files, create chunks and index them in ChromaDB."""
         self.chunks = []
         self.sources = []
 
-        for path in sorted(POLICY_DIR.glob("*.txt")):
+        documents = sorted(POLICY_DIR.glob("*.txt"))
 
-            text = path.read_text(encoding="utf-8")
-
-            sentences = re.split(r"(?<=[.!?])\s+", text)
-
-            for sentence in sentences:
-
-                sentence = sentence.strip()
-
-                # Ignore short document headings.
-                if len(sentence.split()) < 7:
-                    continue
-
-                self.chunks.append(sentence)
-                self.sources.append(path.name)
-
-        if not self.chunks:
-            raise ValueError("No policy content found.")
-
-        self.matrix = self.vectorizer.fit_transform(self.chunks)
-
-        print(
-            "Loaded documents:",
-            len(list(POLICY_DIR.glob("*.txt")))
-        )
-
-        print("Indexed policy passages:", len(self.chunks))
-
-    def normalize_tokens(self, text):
-
-        tokens = re.findall(r"[a-z]+", text.lower())
-
-        normalized = []
-
-        for token in tokens:
-
-            if token in ENGLISH_STOP_WORDS:
-                continue
-
-            if len(token) > 5 and token.endswith("ing"):
-                token = token[:-3]
-
-            elif len(token) > 4 and token.endswith("ed"):
-                token = token[:-2]
-
-            elif len(token) > 5 and token.endswith(("ches", "shes", "xes", "zes", "sses")):
-                token = token[:-2]
-
-            elif len(token) > 3 and token.endswith("s"):
-                token = token[:-1]
-
-            normalized.append(token)
-
-        return set(normalized)
-
-    def retrieve(self, question, top_k=3):
-
-        if self.matrix is None:
-            raise RuntimeError(
-                "Load documents before retrieval."
+        if not documents:
+            raise FileNotFoundError(
+                f"No policy files found in {POLICY_DIR}"
             )
 
-        query_vector = self.vectorizer.transform([question])
+        ids = []
+        metadatas = []
 
-        cosine_scores = cosine_similarity(
-            query_vector,
-            self.matrix
-        ).flatten()
+        for path in documents:
+            text = path.read_text(encoding="utf-8")
+            file_chunks = chunk_text(
+                text,
+                size=self.chunk_size,
+                overlap=self.overlap,
+            )
 
-        query_terms = self.normalize_tokens(question)
+            for chunk_number, chunk in enumerate(file_chunks):
+                self.chunks.append(chunk)
+                self.sources.append(path.name)
+                ids.append(f"{path.stem}_{chunk_number}")
+                metadatas.append({
+                    "source": path.name,
+                    "chunk": chunk_number,
+                })
 
-        if not query_terms:
+        self.collection.add(
+            ids=ids,
+            documents=self.chunks,
+            metadatas=metadatas,
+        )
+
+        print("Loaded policy files:", len(documents))
+        print("Indexed policy chunks:", len(self.chunks))
+
+    def retrieve(self, query, k=3, top_k=None):
+        """Return the top matching policy chunks and cosine similarities."""
+        if not self.chunks:
+            raise RuntimeError(
+                "Load policy documents before retrieval."
+            )
+
+        if not isinstance(query, str) or not query.strip():
             return []
 
-        ranked_results = []
+        if top_k is not None:
+            k = top_k
 
-        for index, cosine_score in enumerate(cosine_scores):
+        if k < 1:
+            return []
 
-            passage_terms = self.normalize_tokens(
-                self.chunks[index]
-            )
-
-            matched_terms = query_terms.intersection(
-                passage_terms
-            )
-
-            # Avoid confusing cycle-start refund rules
-            # with duplicate-recharge refund rules.
-            if (
-                "cycle" in query_terms
-                and "start" in query_terms
-                and not (
-                    "cycle" in passage_terms
-                    and "start" in passage_terms
-                )
-            ):
-                continue
-
-            coverage = (
-                len(matched_terms) / len(query_terms)
-            )
-
-            # Require at least half of the meaningful
-            # question terms to match the passage.
-            if coverage < 0.50:
-                continue
-
-            combined_score = (
-                0.55 * float(cosine_score)
-                + 0.45 * coverage
-            )
-
-            ranked_results.append({
-                "text": self.chunks[index],
-                "source": self.sources[index],
-                "score": combined_score,
-                "coverage": coverage
-            })
-
-        ranked_results.sort(
-            key=lambda item: item["score"],
-            reverse=True
+        result = self.collection.query(
+            query_texts=[query],
+            n_results=min(k, len(self.chunks)),
+            include=["documents", "metadatas", "distances"],
         )
 
-        return ranked_results[:top_k]
+        retrieved = []
 
-    
-    
-    
+        for document, metadata, distance in zip(
+            result["documents"][0],
+            result["metadatas"][0],
+            result["distances"][0],
+        ):
+            retrieved.append({
+                "text": document,
+                "source": metadata["source"],
+                "chunk": metadata["chunk"],
+                "score": 1.0 - float(distance),
+                "similarity": 1.0 - float(distance),
+            })
+
+        return retrieved
+
     def answer_question(self, question):
-        """Answer policy questions using retrieved policy context."""
-
+        """Answer a question using the three most relevant policy chunks."""
         if not isinstance(question, str) or not question.strip():
             return {
                 "question": question,
                 "answer": UNSUPPORTED_ANSWER,
                 "sources": [],
                 "supported": False,
-                "retrieved": []
+                "retrieved": [],
             }
 
-        if self.matrix is None:
-            raise RuntimeError("Load documents before answering questions.")
+        if not self.chunks:
+            raise RuntimeError(
+                "Load documents before answering questions."
+            )
 
-        results = self.retrieve(question, top_k=1)
+        results = self.retrieve(question, k=3)
 
         if not results:
             return {
@@ -192,57 +174,55 @@ class PolicyRAG:
                 "answer": UNSUPPORTED_ANSWER,
                 "sources": [],
                 "supported": False,
-                "retrieved": []
+                "retrieved": [],
+            }
+        # Reject questions whose best policy match is below the threshold.
+        best_similarity = results[0]["similarity"]
+
+        if best_similarity < 0.32:
+            return {
+                "question": question,
+                "answer": UNSUPPORTED_ANSWER,
+                "sources": [],
+                "supported": False,
+                "retrieved": results,
             }
 
-        context_parts = []
-
-        for item in results:
-            context_parts.append(
-                f"[{item['source']}] {item['text']}"
-            )
-
-        context = "\n".join(context_parts)
-
-        system_prompt = """
-You are a POLICY ASSISTANT.
-
-Answer the user's question using ONLY the information
-provided in the context.
-
-Do not use outside knowledge.
-Do not invent policy details.
-If the context does not contain enough information,
-reply exactly:
-I don't have enough information to answer that.
-"""
-
-        user_prompt = (
-            f"CONTEXT:\n{context}\n\n"
-            f"QUESTION:\n{question}"
-        )
-
-        answer = chat_completion(
-            system_prompt=system_prompt,
-            user_prompt=user_prompt,
-            max_tokens=300
-        )
-
-        if not answer:
-            answer = UNSUPPORTED_ANSWER
-
-        # Accept only an answer that exactly matches a retrieved passage.
-        supported = any(
-            answer.strip() == item["text"].strip()
+        context = "\n\n".join(
+            f"[{item['source']}]\n{item['text']}"
             for item in results
         )
 
-        if not supported:
-            answer = UNSUPPORTED_ANSWER
+        system_prompt = (
+            "POLICY ASSISTANT. Answer using ONLY the information "
+            "in the context below. Do not use outside knowledge. "
+            "If the context does not contain enough information, "
+            f"reply exactly: {UNSUPPORTED_ANSWER}"
+        )
+
+        user_prompt = (
+            f"CONTEXT:\n{context}\n"
+            f"QUESTION:\n{question}"
+        )
+
+        # The official threshold will be calibrated from the 16-question
+        # evaluation rather than guessed here.
+        answer = call_llm(
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            temperature=0.0,
+            max_tokens=300,
+        )
+
+        supported = (
+            answer.strip() != UNSUPPORTED_ANSWER
+        )
 
         return {
             "question": question,
-            "answer": answer,
+            "answer": answer.strip(),
             "sources": (
                 list(dict.fromkeys(
                     item["source"] for item in results
@@ -250,54 +230,36 @@ I don't have enough information to answer that.
                 if supported else []
             ),
             "supported": supported,
-            "retrieved": results
+            "retrieved": results,
         }
 
 
 def main():
-
+    """Run a small manual policy retrieval demonstration."""
     rag = PolicyRAG()
     rag.load_documents()
 
     questions = [
-        "What happens if the amount is debited but recharge fails?",
-
-        "How long does a duplicate recharge refund take?",
-
-        "What loyalty offer is available for a high risk subscriber with 12 months tenure?",
-
-        "Can a subscriber get a refund after the cycle starts?",
-
-        "What is the refund processing fee for international transfers?"
+        "How long does a failed recharge refund take?",
+        "Which discount is available to a long-term high-risk subscriber?",
+        "Who won the cricket world cup final?",
     ]
 
     for question in questions:
-
         result = rag.answer_question(question)
 
         print("\n" + "=" * 65)
-
         print("Question:", question)
-
         print("Answer:", result["answer"])
-
         print("Supported:", result["supported"])
-
         print("Sources:", result["sources"])
 
-        if result["retrieved"]:
-            print("Retrieved passages:")
-
-            for item in result["retrieved"]:
-                print(
-                    f"  Score: {item['score']:.3f} | "
-                    f"{item['source']}"
-                )
+        for item in result["retrieved"]:
+            print(
+                f"Similarity: {item['similarity']:.3f} | "
+                f"{item['source']}"
+            )
 
 
 if __name__ == "__main__":
     main()
-
-
-
-
