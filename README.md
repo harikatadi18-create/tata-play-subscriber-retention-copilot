@@ -786,3 +786,79 @@ Run the complete Part C workflow from the project root:
 ```bash
 python -m src.part_c
 ```
+
+## Part D — Support Copilot and Retention Results
+
+### 1. LLM Client
+
+- Implemented an LLM client with mock and API-compatible modes.
+- Added retry handling for HTTP 429 rate-limit responses.
+- Added prompt-token and completion-token usage tracking.
+- Saved usage statistics to `outputs/llm_usage.json`.
+
+### 2. Ticket Classification and Extraction
+
+Processed 150 support tickets.
+
+| Metric | Result |
+|---|---:|
+| Total tickets | 150 |
+| Successful extractions | 146 |
+| Failed extractions | 4 |
+| Classification accuracy | 96.67% |
+
+Four placeholder tickets containing insufficient ticket text were retained as failed extractions rather than inventing subscriber information.
+
+### 3. Policy RAG
+
+- Loaded five policy documents.
+- Indexed 33 policy passages.
+- Implemented TF-IDF-based retrieval with token-coverage filtering.
+- Used retrieved policy passages to ground answers.
+- Rejected unsupported questions rather than inventing policy information.
+
+Five representative RAG tests passed, including four supported questions and one unsupported question.
+
+### 4. Retention Copilot
+
+Generated recommendations for all 2,400 subscribers.
+
+| Metric | Result |
+|---|---:|
+| Total subscribers | 2,400 |
+| Successful recommendations | 2,400 |
+| Failed records | 0 |
+| High risk | 646 |
+| Medium risk | 618 |
+| Low risk | 1,136 |
+| Closure requests | 545 |
+| Subscribers with failed recharges | 1,028 |
+
+Recommendation distribution:
+
+| Recommended action | Subscribers |
+|---|---:|
+| No retention offer; continue monitoring | 1,560 |
+| Free add-on pack for two months | 322 |
+| 15% loyalty discount on next three recharges | 266 |
+| Refer to retention desk | 194 |
+| Auto-renew setup call and seven-day grace extension | 58 |
+
+The recommendations were validated using Pydantic models and checked for missing values, duplicate subscriber IDs, invalid risk bands, and invalid policy sources. All checks passed.
+
+### 5. Part D Output Files
+
+| File | Purpose |
+|---|---|
+| `outputs/processed_tickets.csv` | Classified and extracted ticket records |
+| `outputs/retention_recommendations.csv` | Subscriber-level retention recommendations |
+| `outputs/retention_failed_records.csv` | Failed recommendation records |
+| `outputs/llm_usage.json` | LLM usage statistics |
+
+### 6. Limitations
+
+- The mock LLM provides deterministic offline responses and is not a production language model.
+- Policy recommendations depend on the supplied synthetic policy documents.
+- The project does not establish that recommendations improve actual subscriber retention.
+- The results should be validated using real operational data before production use.
+
