@@ -529,8 +529,6 @@ tata-play-subscriber-retention-copilot/
 â”œâ”€â”€ notebooks/
 â”œâ”€â”€ outputs/
 â”œâ”€â”€ src/
-â”œâ”€â”€ static/
-â”œâ”€â”€ templates/
 â”‚
 â”œâ”€â”€ app.py
 â”œâ”€â”€ generate_data.py
@@ -540,7 +538,7 @@ tata-play-subscriber-retention-copilot/
 â””â”€â”€ .gitignore
 ```
 
-## 9. Installation and Setup
+## 9. Reproduce: Installation and Setup
 
 ### Prerequisites
 
@@ -669,7 +667,7 @@ Never commit API keys or other secrets to GitHub.
 
 Policy answers are evaluated against the provided policy evaluation dataset. Unsupported questions are designed to receive an insufficient-information response instead of an invented policy answer.
 
-## 12. Important Notes
+## 12. Limitations and Next Steps
 
 - The project uses synthetic data.
 - Model metrics are specific to the generated dataset.
@@ -677,7 +675,7 @@ Policy answers are evaluated against the provided policy evaluation dataset. Uns
 - The policy documents represent the supplied capstone dataset, not verified real-world Tata Play terms.
 - Subscriber-level predictions are analytical outputs, not guarantees of future churn.
 
-## 13. Future Enhancements
+### Future Enhancements
 
 - Add authentication and role-based access.
 - Add live database integration.
@@ -686,7 +684,7 @@ Policy answers are evaluated against the provided policy evaluation dataset. Uns
 - Add real-time ticket submission and processing.
 - Deploy the Flask application.
 
-## 14. Author
+## Author
 
 Developed as part of the Tata Play Subscriber Retention & Support Copilot capstone project.
 
