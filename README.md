@@ -607,6 +607,7 @@ python -m src.ticket_extraction
 python test_rag_retrieval.py
 python test_keyword_baseline.py
 python test_rag_answers.py
+python test_rag_eval.py
 python test_rag_chunk_comparison.py
 python -m src.copilot
 ```
@@ -1001,6 +1002,7 @@ All 15 generated briefs cite `retention_offers_policy.txt`. These counts reflect
 | `outputs/llm_usage.json` | LLM usage statistics for the most recent run |
 | `outputs/ticket_classification.csv` | Ticket classification predictions |
 | `outputs/ticket_extractions.jsonl` | Structured extraction results for 150 tickets |
+| `outputs/rag_eval.csv` | Retrieval scores and grounded/ungrounded answers for 16 policy questions |
 | `outputs/retention_briefs.jsonl` | Validated retention briefs for 15 priority subscribers |
 
 ### 7. Reproducibility
@@ -1013,6 +1015,7 @@ python -m src.ticket_extraction
 python test_rag_retrieval.py
 python test_keyword_baseline.py
 python test_rag_answers.py
+python test_rag_eval.py
 python test_rag_chunk_comparison.py
 python -m src.copilot
 ```
