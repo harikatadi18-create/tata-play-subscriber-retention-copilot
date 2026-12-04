@@ -576,49 +576,95 @@ python -m pip install -r requirements.txt
 
 ## 10. Run the Complete Project
 
-Run the following commands from the project root directory in the given order:
+Run the following commands from the project root directory, in order, after installing the requirements.
 
-```bash
+### Generate and prepare data
+
+```powershell
 python generate_data.py
-
 python -m src.data_cleaning
-
 python -m src.build_features
-
 python -m src.database
+```
 
+### Part B — Churn Prediction
+
+```powershell
 python -m src.train_churn
+```
 
-python -m src.clustering
+### Part C — Segmentation and Revenue Analysis
 
-python -m src.revenue_analysis
+```powershell
+python -m src.part_c
+```
 
-python -m src.revenue_regression
+### Part D — Support Copilot
 
-python -m src.ticket_processor
-
-python -m src.policy_evaluation
-
-python -m src.retention_brief
+```powershell
+python -m src.ticket_classification
+python -m src.ticket_extraction
+python test_rag_retrieval.py
+python test_keyword_baseline.py
+python test_rag_answers.py
+python test_rag_chunk_comparison.py
+python -m src.copilot
 ```
 
 ### Start the Flask application
 
-```bash
+```powershell
 python app.py
 ```
 
-Open the application in your browser:
+Open the application at:
 
 ```text
 http://127.0.0.1:5000
 ```
 
+**Note:** The Part D RAG evaluation downloads the `all-MiniLM-L6-v2` embedding model when it is not already available locally. Mock LLM mode is used by default, so a paid API key is not required for offline reproduction.
+
 ## 11. LLM and Policy Support
 
-The project includes a deterministic mock LLM implementation for offline testing.
+### Offline Mock Mode
 
-It avoids dependence on a paid external API or API key during the capstone demonstration.
+The project uses a deterministic mock LLM implementation by default.
+
+- No paid API account or API key is required.
+- LLM responses are reproducible for offline testing.
+- The mock implementation supports testing retries, response validation, and usage tracking.
+
+### Optional Live LLM Mode
+
+The application also supports an optional live LLM mode through the OpenRouter API.
+
+Configure the following environment variables before running the application:
+
+**Windows PowerShell:**
+
+```powershell
+$env:LLM_MODE = "live"
+$env:OPENROUTER_API_KEY = "your-openrouter-api-key"
+```
+
+Optional custom API endpoint:
+
+```powershell
+$env:OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions"
+```
+
+The configured model is `openai/gpt-4o-mini`.
+
+To return to offline mock mode:
+
+```powershell
+$env:LLM_MODE = "mock"
+```
+
+Never commit API keys or other secrets to GitHub.
+
+### Policy Support
 
 Policy answers are evaluated against the provided policy evaluation dataset. Unsupported questions are designed to receive an insufficient-information response instead of an invented policy answer.
 
